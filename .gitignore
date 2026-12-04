@@ -6,3 +6,7 @@ __pycache__/
 runs/
 # 临时脚本与一次性对比输出（正式版本在 scripts/）
 .tmp/
+build/
+dist/
+*.spec
+*.egg-info/

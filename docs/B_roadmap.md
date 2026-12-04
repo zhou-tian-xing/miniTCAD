@@ -92,6 +92,9 @@ Gate 2 失败处理：任一 T10/T11/T13 不通过即 Gate 2 = `REJECTED`，不�
 
 ## 4. W8：GUI 联调与 Windows 发布（`w08-release`）
 
+2026-11-23：GUI 源码、T16/T17、构建脚本、用户文档已交付；构建机与干净机器状态
+分别记录在 `reports/week08_gate3.md`，不能用源码/构建机测试替代干净机器 T18。
+
 | B 任务 | 产物 | 验收 |
 |---|---|---|
 | W8-B1 GUI/CLI 一致性 + T16/T17 | `tests/test_t16_gui_cli_parity.py`、`test_t17_cancel_gui.py` | 同一 YAML 的 `config_sha256`、偏压点、终端电流、三文件 schema 与 CLI 完全一致 |

@@ -161,6 +161,9 @@ def _check_report(path: pathlib.Path, result: Acceptance, expected: str | None) 
             decision = line.split("**")[1] if "**" in line else line.split(":", 1)[1].strip()
             break
     result.add("REPORT_DECISION", decision in {"ACCEPTED", "REJECTED"}, f"decision={decision!r}")
+    final = text.partition("## 10. Final decision")[2].strip().splitlines()
+    result.add("REPORT_FINAL", bool(final) and final[0] == f"**{decision}**",
+               "summary and final decision must agree")
     if expected is not None:
         result.add(
             "REPORT_EXPECTED",
@@ -240,7 +243,7 @@ def _check_theory(rows: list[dict], result: Acceptance) -> None:
     result.add("THEORY_CONSISTENCY", not unique, f"{unique[:6]} (and {len(unique)} kinds)" if unique else "")
 
 
-def _check_counts(rows: list[dict], system: str, result: Acceptance) -> None:
+def _check_counts(rows: list[dict], system: str, result: Acceptance, *, cancelled=False) -> None:
     """每个收敛偏压：node 行 `M` 个、edge 行 `M-1` 个，每种 quantity 各一套。"""
     position = "position_cm" if system == "cm" else SI_POSITION_COLUMN
     node_quantities = {quantity for quantity, _ in ALLOWED[system]["node"]}
@@ -254,7 +257,10 @@ def _check_counts(rows: list[dict], system: str, result: Acceptance) -> None:
         }
     )
     if not passed_biases:
-        result.add("DATA_COMPLETE", False, "no PASS bias point in the sweep rows")
+        failures = any(row["record_type"] == "sweep" and row["status"] == "FAIL" for row in rows)
+        physical = any(row["record_type"] in {"node", "edge"} for row in rows)
+        result.add("DATA_COMPLETE", (cancelled or failures) and not physical,
+                   "no converged biases: node/edge rows must be absent")
         return
 
     sizes = {}
@@ -286,7 +292,7 @@ def _check_counts(rows: list[dict], system: str, result: Acceptance) -> None:
     result.add("DATA_COMPLETE", not problems, f"{sorted(problems)[:4]}" if problems else "")
 
 
-def _check_iterations(rows: list[dict], result: Acceptance) -> None:
+def _check_iterations(rows: list[dict], result: Acceptance, *, cancelled=False) -> None:
     """迭代行按 `(bias, iteration)` 分组，每个迭代号必须同时有 residual/update/alpha。"""
     groups: dict[tuple[str, str], set[str]] = {}
     for row in rows:
@@ -295,21 +301,29 @@ def _check_iterations(rows: list[dict], result: Acceptance) -> None:
         key = (row["bias_V"], row["iteration"])
         groups.setdefault(key, set()).add(row["quantity"])
     incomplete = [key for key, quantities in groups.items() if len(quantities) != 3]
+    counts = [row for row in rows if row["record_type"] == "sweep" and row["quantity"] == "iteration_count"]
+    attempts = [row for row in rows if row["record_type"] == "sweep" and row["quantity"] == "applied_voltage_V"]
+    zero_iterations = bool(attempts) and len(counts) == len(attempts) and all(
+        _float(row["numeric_value"]) == 0 for row in counts)
     result.add(
         "ITERATION_ROWS",
-        bool(groups) and not incomplete,
+        (bool(groups) or zero_iterations or (cancelled and not attempts)) and not incomplete,
         f"{len(groups)} iteration indices" + (f", incomplete: {incomplete[:3]}" if incomplete else ""),
     )
 
 
-def _check_decision(rows: list[dict], report_decision: str | None, result: Acceptance) -> None:
-    """最终判决必须等于**最后一次尝试**的结果（§12.4）。
+def _check_decision(rows: list[dict], report_decision: str | None, result: Acceptance, *, cancelled=False) -> None:
+    """正常运行判决取最后一次尝试；协作式取消总为 REJECTED。
 
     自适应扫压允许中途 `FAIL`（回滚后继续），所以“有 FAIL 就是 REJECTED”是错的；
     判据是最后那次尝试成功与否：成功到终点 → ACCEPTED，停在失败点 → REJECTED。
     `applied_voltage_V` 行按尝试顺序写出，最后一条就是最后一次尝试。
     """
     if report_decision is None:
+        return
+    if cancelled:
+        result.add("DECISION_CONSISTENT", report_decision == "REJECTED",
+                   "CANCELLED must be REJECTED; completed PASS points are retained")
         return
     attempts = [
         row
@@ -372,9 +386,12 @@ def accept(directory: str | pathlib.Path, *, expected_decision: str | None = Non
     _check_metadata(rows, result)
     _check_units(rows, system, result)
     _check_theory(rows, result)
-    _check_counts(rows, system, result)
-    _check_iterations(rows, result)
-    _check_decision(rows, report_decision, result)
+    report_text = (root / MD_NAME).read_text(encoding="utf-8-sig")
+    lines = report_text.splitlines()
+    cancelled = "- failure_reason: CANCELLED" in lines and "- reason: CANCELLED" in lines
+    _check_counts(rows, system, result, cancelled=cancelled)
+    _check_iterations(rows, result, cancelled=cancelled)
+    _check_decision(rows, report_decision, result, cancelled=cancelled)
     _check_failure_reasons(rows, result)
     return result
 

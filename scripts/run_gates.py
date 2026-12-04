@@ -15,6 +15,7 @@ python scripts/run_gates.py --list       # 只列清单
 from __future__ import annotations
 
 import argparse
+import os
 import pathlib
 import subprocess
 import sys
@@ -45,10 +46,25 @@ ITEMS: tuple[Item, ...] = (
     Item("T15", 3, "reproducibility", ("tests/test_t15_reproducible.py",)),
     Item("API", 3, "public API / YAML / CLI freeze",
          ("tests/test_w07_freeze.py", "tests/test_public_api.py")),
+    Item("T16", 3, "GUI configuration and GUI/CLI parity",
+         ("tests/test_gui_config.py", "tests/test_t16_gui_cli_parity.py")),
+    Item("T17", 3, "Qt worker / cooperative cancellation / safe close",
+         ("tests/test_gui_qt_smoke.py", "tests/test_gui_worker.py", "tests/test_gui_plots.py",
+          "tests/test_t17_cancel_gui.py")),
+    Item("T18", 3, "Windows executable integration on this host (clean machine is a separate audit)",
+         ("tests/test_t18_windows_release.py",)),
 )
 
 
 def _run(item: Item, pytest_args: list[str]) -> tuple[bool, str]:
+    if item.test_id == "T18" and (sys.platform != "win32" or not os.environ.get("MINITCAD_EXE")):
+        return False, "NOT_VERIFIED: set MINITCAD_EXE on Windows; see docs/WINDOWS_BUILD.md"
+    if item.test_id in {"T16", "T17"}:
+        try:
+            import PySide6.QtCore  # noqa: F401
+            import matplotlib.backends.backend_qtagg  # noqa: F401
+        except ImportError:
+            return False, "NOT_VERIFIED: install minitcad[gui]; skipped Qt tests are not PASS"
     command = [sys.executable, "-m", "pytest", *item.args, "-q", *pytest_args]
     completed = subprocess.run(
         command, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace"

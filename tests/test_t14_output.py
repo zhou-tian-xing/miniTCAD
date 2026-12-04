@@ -211,3 +211,20 @@ def test_rollback_failures_do_not_force_rejected(tmp_path):
         if row["record_type"] == "sweep" and row["quantity"] == "applied_voltage_V"
     }
     assert "FAIL" in statuses, "这个基准在中途确实回滚过"
+
+
+def test_report_summary_and_final_decision_must_agree(accepted, tmp_path):
+    target = tmp_path / "out"
+    shutil.copytree(accepted, target)
+    report = target / "convergence.md"
+    text = report.read_text(encoding="utf-8")
+    report.write_text(text.replace("## 10. Final decision\n\n**ACCEPTED**",
+                                   "## 10. Final decision\n\n**REJECTED**"), encoding="utf-8")
+    assert "REPORT_FINAL" in _codes(accept(target))
+
+
+def test_removing_all_iteration_history_is_not_a_valid_zero_iteration_run(accepted, tmp_path):
+    target = tmp_path / "out"
+    shutil.copytree(accepted, target)
+    _rewrite(target, lambda rows: [row for row in rows if row["record_type"] != "iteration"])
+    assert "ITERATION_ROWS" in _codes(accept(target))
