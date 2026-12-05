@@ -223,7 +223,9 @@ class MainWindow(QMainWindow):
                 widget.setChecked(value)
                 widget.toggled.connect(lambda checked: self._form_edit(path, checked, bool))
             else:
-                widget = QLineEdit(str(value))
+                # 显示用紧凑格式：PyYAML 会把 2.0e+15 解析成 float 再直接 str 成
+                # 2000000000000000.0，同一份配置里 1e+16 与它看起来像两种写法。
+                widget = QLineEdit(f"{value:g}" if isinstance(value, float) else str(value))
                 widget.textEdited.connect(lambda text: self._form_edit(path, text, kind))
             self.controls[path] = widget
             label_widget = QLabel(label)

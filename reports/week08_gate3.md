@@ -163,6 +163,15 @@ EXE 测试从任意临时目录运行，删除 PYTHON*/QT*/QML* 环境变量，P
 `RunResult` 的偏压序列与 CSV 的 `applied_voltage_V` 行。基准配置 SHA 复核为
 `5d131ecfcdf99873dff6ea8e623225f979cdb1b8ba419ff1c716044ffcc20a68`，与 A 自述相同。
 
+界面截图：`docs/w08_gui_screenshot.png`（B 于 2026-12-05 用真实 Windows 平台插件
+`QT_QPA_PLATFORM=windows` 跑完基准后抓的窗口）。可见 ACCEPTED、7 个 PASS 偏压、
+I–V 曲线与尝试表、日志里三条输出路径，界面上显示的 SHA 与 `comparison.csv` 一致。
+
+> 字体：本机 PySide6 6.12 不带字体目录，`offscreen` 平台下 Qt 文本渲染成方块
+> （matplotlib 的图正常，因为它用自带的 DejaVu）。真实 `windows` 平台不受影响，
+> 所以**界面证据只能用 windows 平台抓**；离屏测试只校验状态与数据，不校验字形，
+> T18 也不依赖字体。A 的截图在 A 的工作区，没有进仓库。
+
 ## 9. 复核中发现并修复的两个缺陷
 
 ### 9.1 GUI 进程在退出时崩溃（`0xC0000409`）
