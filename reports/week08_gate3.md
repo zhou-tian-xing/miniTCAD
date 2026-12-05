@@ -196,6 +196,24 @@ Qt 只把槽函数里的异常打到 stderr，**事件循环继续跑**；无人
 > （同一 EXE 写工作区正常）。所以上面 T18 的命令以 `TEMP=<工作区路径>` 运行；
 > 在普通机器上不需要这个前缀。干净机器验收清单见 `docs/WINDOWS_BUILD.md`。
 
+### 9.3 CI 的 Linux GUI 任务缺 Qt 运行库（已修）
+
+`fc57109` 的 CI 结果：4 个 test 格、`gui (windows)`、`windows-package` 全绿，
+只有 `gui (ubuntu-latest)` 在**收集阶段**就报错：
+
+```text
+ImportError: libEGL.so.1: cannot open shared object file: No such file or directory
+```
+
+`pytest.importorskip("PySide6")` 拦不住它——PySide6 本身能导入，是 `QtGui`/`QtWidgets`
+在加载时找不到系统库。Ubuntu runner 不自带 Qt 的 EGL/OpenGL/xkb 依赖，需要显式安装。
+修复：`gui` 任务增加 Linux-only 的 `apt-get install libegl1 libgl1 libxkbcommon0
+libdbus-1-3 libfontconfig1 libx11-xcb1`。
+
+顺带说明：`windows-package` 任务在 GitHub 的 `windows-latest` 上完成了“安装依赖 →
+`build_windows.bat` → `MINITCAD_EXE` 跑 T18”，即构建机 EXE 集成在**第二台机器**上也通过。
+它仍然不是“干净目标机”（runner 装了 Python），所以不改变 T18 的 `NOT_VERIFIED` 结论。
+
 ## 10. 最终判定
 
 | 项目 | 状态 | 依据 |
