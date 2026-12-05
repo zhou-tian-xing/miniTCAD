@@ -141,7 +141,7 @@ EXE 测试从任意临时目录运行，删除 PYTHON*/QT*/QML* 环境变量，P
 | 项目 | 命令 | 结果 |
 |---|---|---|
 | 全量回归 | `python -m pytest -q` | **436 passed, 1 skipped**（跳过的是未设 `MINITCAD_EXE` 的 T18） |
-| Gate 3 全部项 | `MINITCAD_EXE=… python scripts/run_gates.py --gate 3` | **7/7 PASS**：T12 6.57 s、T14 44.41 s、T15 22.31 s、API 1.94 s、T16 103.91 s、T17 60.88 s、T18 22.94 s |
+| Gate 3 全部项 | `MINITCAD_EXE=… python scripts/run_gates.py --gate 3` | **7/7 PASS**（两次独立运行）：T12 / T14 / T15 / API / T16 / T17 / T18；耗时随机器负载变化，第二轮为 4.00 / 24.91 / 11.02 / 1.25 / 52.71 / 26.38 / 12.14 s |
 | GUI/CLI 同源对照（进程级） | `python scripts/compare_gui_cli.py` | **5/5 一致**（表见下） |
 | EXE 构建 | `cmd /c scripts\build_windows.bat` | 成功；`dist/MiniTCAD/MiniTCAD.exe` |
 | 构建机 EXE 集成 | `MINITCAD_EXE=… pytest tests/test_t18_windows_release.py` | **1 passed, 20.88 s** |
@@ -219,7 +219,7 @@ libdbus-1-3 libfontconfig1 libx11-xcb1`。
 | 项目 | 状态 | 依据 |
 |---|---|---|
 | 数值核心 T01–T15 + 冻结接口 | **PASS** | 全量 436 passed |
-| GUI 源码 T16（配置/往返/非法输入） | **PASS** | `run_gates --gate 3`，16 passed |
+| GUI 源码 T16（配置/往返/非法输入/结构约束） | **PASS** | `run_gates --gate 3`，20 passed |
 | GUI 源码 T17（后台线程/取消/关窗） | **PASS** | `run_gates --gate 3`，15 passed |
 | GUI/CLI 同源一致性 | **PASS** | 进程级 5/5 场景逐行一致 |
 | Windows onedir 构建 | **PASS** | 构建脚本在本仓库成功产出 |
