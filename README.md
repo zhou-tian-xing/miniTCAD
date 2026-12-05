@@ -24,7 +24,7 @@ src/minitcad/
 tests/             B 的独立 oracle（T01–T10）、API/CLI/writer 契约、T13 回滚与取消契约、基准快照
 scripts/           B：accept_outputs（§12.4 验收器）、run_mesh_convergence（T12 表）、
                    compare_newton_port、diagnose_newton_step、compare_gui_cli（W8 进程级对照）；
-                   A：build_windows.bat、run_gui.bat、pyinstaller_hooks/
+                   A：build_windows.bat、run_gui.bat
 examples/          cm / SI 同器件 YAML、W4/W5 基准配置与数据快照、SI MMS 验证器
 docs/              数学契约、接口会审、数值约定、Gummel/Newton 数学说明、API/用户/GUI 契约、B 路线图
 reports/           W2–W8 验收记录（W8 分别记录源码与 Windows EXE 状态）

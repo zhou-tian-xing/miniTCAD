@@ -147,7 +147,7 @@ EXE 测试从任意临时目录运行，删除 PYTHON*/QT*/QML* 环境变量，P
 | 构建机 EXE 集成 | `MINITCAD_EXE=… pytest tests/test_t18_windows_release.py` | **1 passed, 20.88 s** |
 | 打包目录可重定位 | 复制 `dist/MiniTCAD` 到 `F:\Homework\tcad_relocate` 后跑同一基准 | ACCEPTED、7 个偏压、`4.256668310039106e-09 A`、`18/18` 独立检查 |
 | GUI 结构约束（B 新增） | `pytest tests/test_gui_contract.py` | 4 passed：不 import 求解器栈、不构造 `DeviceConfig`、无 Qt 可导入 `form_model`、图来自 `fields_for_attempt` |
-| 发行体积 | `du -sh dist/MiniTCAD` | 795 MB，其中 `mkl*.dll` 539 MB（按 CPU 动态挑 kernel，不能只留一套）；见 `docs/WINDOWS_BUILD.md` §体积 |
+| 发行体积 | `du -sh dist/MiniTCAD` | **255 MB**（删掉多余的 MKL 收集后；原 795 MB，见 §9.4） |
 
 `compare_gui_cli.py` 与 A 的 `test_t16_gui_cli_parity.py` 不同：它在**两个独立进程**里分别
 跑 `python -m minitcad.gui.app` 与 `python -m minitcad.cli solve`，因此覆盖真实入口与打包路径。
@@ -223,6 +223,28 @@ libdbus-1-3 libfontconfig1 libx11-xcb1`。
 顺带说明：`windows-package` 任务在 GitHub 的 `windows-latest` 上完成了“安装依赖 →
 `build_windows.bat` → `MINITCAD_EXE` 跑 T18”，即构建机 EXE 集成在**第二台机器**上也通过。
 它仍然不是“干净目标机”（runner 装了 Python），所以不改变 T18 的 `NOT_VERIFIED` 结论。
+
+### 9.4 发行体积 795 MB 中 539 MB 是与项目无关的 MKL（已修）
+
+A 的 `hook-minitcad.py` 把 `<sys.prefix>/Library/bin` 下所有 `mkl*.dll` 收进包。
+本机那个目录里确实有 25 个、共 539 MB 的 MKL kernel——但它们是**单独 `pip install mkl`
+装进来的**（同批还有 `intel-openmp`/`tbb`/`intel-cmplr-lib-ur`），而本项目的
+`numpy.show_config()` 显示 BLAS 是 `scipy-openblas`，scipy 也是 OpenBLAS 轮子。
+
+验证：把 25 个 `mkl*.dll` 从 `dist/MiniTCAD/_internal` 移走，直接跑
+`tests/test_t18_windows_release.py` —— **1 passed**（窗口、0→0.30 V 求解、三文件
+独立验收、非法配置拒绝全部通过）。随后删掉 hook 与 `--additional-hooks-dir`，
+从零重建：**795 MB → 255 MB**，T18 仍 `1 passed`。
+
+同时修正了 hook 里的另一个问题：它扫 `(sys.prefix, sys.base_prefix)`，在 venv 里构建时
+会把 base 解释器的 MKL 也算进来。现在整段逻辑直接删除，`docs/WINDOWS_BUILD.md` 写明
+本项目的构建环境用 pip 的 OpenBLAS 轮子、不需要 MKL；若日后换 MKL 版 numpy 需自行补 DLL 并复测。
+
+| 部分 | 改前 | 改后 |
+|---|---|---|
+| `_internal/mkl*.dll` | 539 MB | 0 |
+| `_internal/PySide6` | 94 MB | 94 MB |
+| `dist/MiniTCAD` 合计 | 795 MB | **255 MB** |
 
 ## 10. 最终判定
 

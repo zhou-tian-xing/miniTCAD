@@ -15,7 +15,6 @@ if errorlevel 1 (
 )
 "%MINITCAD_PYTHON%" -m PyInstaller --noconfirm --clean --onedir --windowed ^
   --name MiniTCAD --paths src ^
-  --additional-hooks-dir scripts\pyinstaller_hooks ^
   --add-data "src\minitcad\gui\baseline.yaml;minitcad\gui" ^
   --hidden-import matplotlib.backends.backend_qtagg ^
   --exclude-module PyQt5 --exclude-module PyQt6 ^

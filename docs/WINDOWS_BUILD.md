@@ -14,27 +14,31 @@ python -m venv .venv
 ```
 
 脚本检查依赖，采用 PyInstaller onedir/windowed，收集 QtAgg 后端和内置基准 YAML。
-Conda 环境使用 MKL 时，`scripts/pyinstaller_hooks/hook-minitcad.py` 额外收集
-`Library/bin` 中延迟加载的 MKL/OpenMP DLL；普通 pip NumPy 的本地运行库由标准 hook 收集。
 核心模块不导入 Qt；桌面程序通过 `apps/minitcad_gui.py` 启动。
 发布时必须复制整个 `dist/MiniTCAD/`，包含 `_internal`，不能单独复制 EXE。
 GUI 不依赖当前目录查找内置基准；输出选择用户可写目录。
 
-## 体积
+**不要再用自定义 hook 收集 `<prefix>\Library\bin` 下的 `mkl*.dll`。** 曾经的
+`scripts/pyinstaller_hooks/hook-minitcad.py` 就是这么做的，把 25 个、共 539 MB 的
+MKL kernel 塞进了包里；而本项目的 numpy/scipy 是 OpenBLAS 轮子（`scipy-openblas`），
+运行期根本不加载 MKL。把那些 DLL 从 `_internal` 移走后 T18 仍然通过，包体从
+795 MB 降到 255 MB。
 
-在 conda 布局的解释器上构建时，hook 会收集 `Library/bin` 下的全部 `mkl*.dll`
-（MKL 在运行时按 CPU 能力动态挑选 kernel，所以不能只留一套）。本机实测：
+如果日后改用 MKL 版 numpy 构建，需要自己补 `Library\bin` 的 MKL/OpenMP DLL，
+并在目标机器上复测；`docs/WINDOWS_BUILD.md` 只对 pip 的 OpenBLAS 轮子负责。
+
+## 体积
 
 | 部分 | 大小 |
 |---|---|
-| `_internal/mkl*.dll` | 539 MB |
 | `_internal/PySide6` | 94 MB |
-| `_internal/scipy` | 47 MB |
-| `dist/MiniTCAD` 合计 | **795 MB** |
+| `_internal/scipy` + `scipy.libs` | 67 MB |
+| `_internal/numpy.libs` | 21 MB |
+| `_internal/matplotlib` | 15 MB |
+| `dist/MiniTCAD` 合计 | **255 MB** |
 
-发行时建议整目录压缩后分发（zip 后通常约 300 MB）。若确实要瘦身，只能删掉与本机
-CPU 不匹配的 `mkl_avx512*`/`mkl_avx10*` 等 kernel，**必须在目标机器上复测**，
-否则换一台 CPU 不同的机器会在计算时因缺 DLL 退出——这正是 W8 联调时踩过的坑。
+发行时建议整目录压缩后分发（zip 后约 100 MB）。若还要更小，先看 `_internal` 里
+哪些顶层项异常大，再决定要不要 `--exclude-module`；删除前必须重跑 T18。
 
 ## 构建机验证
 
