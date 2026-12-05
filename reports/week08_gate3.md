@@ -147,6 +147,7 @@ EXE 测试从任意临时目录运行，删除 PYTHON*/QT*/QML* 环境变量，P
 | 构建机 EXE 集成 | `MINITCAD_EXE=… pytest tests/test_t18_windows_release.py` | **1 passed, 20.88 s** |
 | 打包目录可重定位 | 复制 `dist/MiniTCAD` 到 `F:\Homework\tcad_relocate` 后跑同一基准 | ACCEPTED、7 个偏压、`4.256668310039106e-09 A`、`18/18` 独立检查 |
 | GUI 结构约束（B 新增） | `pytest tests/test_gui_contract.py` | 4 passed：不 import 求解器栈、不构造 `DeviceConfig`、无 Qt 可导入 `form_model`、图来自 `fields_for_attempt` |
+| 发行体积 | `du -sh dist/MiniTCAD` | 795 MB，其中 `mkl*.dll` 539 MB（按 CPU 动态挑 kernel，不能只留一套）；见 `docs/WINDOWS_BUILD.md` §体积 |
 
 `compare_gui_cli.py` 与 A 的 `test_t16_gui_cli_parity.py` 不同：它在**两个独立进程**里分别
 跑 `python -m minitcad.gui.app` 与 `python -m minitcad.cli solve`，因此覆盖真实入口与打包路径。

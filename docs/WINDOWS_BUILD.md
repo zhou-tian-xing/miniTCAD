@@ -20,6 +20,22 @@ Conda 环境使用 MKL 时，`scripts/pyinstaller_hooks/hook-minitcad.py` 额外
 发布时必须复制整个 `dist/MiniTCAD/`，包含 `_internal`，不能单独复制 EXE。
 GUI 不依赖当前目录查找内置基准；输出选择用户可写目录。
 
+## 体积
+
+在 conda 布局的解释器上构建时，hook 会收集 `Library/bin` 下的全部 `mkl*.dll`
+（MKL 在运行时按 CPU 能力动态挑选 kernel，所以不能只留一套）。本机实测：
+
+| 部分 | 大小 |
+|---|---|
+| `_internal/mkl*.dll` | 539 MB |
+| `_internal/PySide6` | 94 MB |
+| `_internal/scipy` | 47 MB |
+| `dist/MiniTCAD` 合计 | **795 MB** |
+
+发行时建议整目录压缩后分发（zip 后通常约 300 MB）。若确实要瘦身，只能删掉与本机
+CPU 不匹配的 `mkl_avx512*`/`mkl_avx10*` 等 kernel，**必须在目标机器上复测**，
+否则换一台 CPU 不同的机器会在计算时因缺 DLL 退出——这正是 W8 联调时踩过的坑。
+
 ## 构建机验证
 
 ```powershell
