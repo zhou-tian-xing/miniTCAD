@@ -248,20 +248,25 @@ A 的 `hook-minitcad.py` 把 `<sys.prefix>/Library/bin` 下所有 `mkl*.dll` 收
 
 ## 10. 最终判定
 
+> **范围决定（2026-12-05，项目负责人）**：干净目标机 T18 与"两套独立干净依赖环境复现"
+> 移出本次交付范围——手上只有一台装有 Python/Qt 的机器，无法在无依赖环境实测。
+> 这不是"通过"，是**不做**：任何文档都不得据此声称已在干净机器上验证。
+
 | 项目 | 状态 | 依据 |
 |---|---|---|
 | 数值核心 T01–T15 + 冻结接口 | **PASS** | 全量 436 passed |
 | GUI 源码 T16（配置/往返/非法输入/结构约束） | **PASS** | `run_gates --gate 3`，20 passed |
 | GUI 源码 T17（后台线程/取消/关窗） | **PASS** | `run_gates --gate 3`，15 passed |
 | GUI/CLI 同源一致性 | **PASS** | 进程级 5/5 场景逐行一致 |
-| Windows onedir 构建 | **PASS** | 构建脚本在本仓库成功产出 |
-| 构建机 EXE 集成 T18 | **PASS** | 1 passed，20.88 s |
-| 干净目标机 T18（无 Python/Qt） | **NOT_VERIFIED** | 只有一台机器，无法验证 |
-| 两套独立干净依赖环境复现 | **NOT_VERIFIED** | 同上 |
+| Windows onedir 构建 | **PASS** | 本机 + GitHub `windows-package` 各一次 |
+| 构建机 EXE 集成 T18 | **PASS** | 1 passed，20.88 s；重定位后 18/18 验收 |
+| 干净目标机 T18（无 Python/Qt） | **移出范围** | 只有一台机器；不声称已验证 |
+| 两套独立干净依赖环境复现 | **移出范围** | 同上 |
 
-**Gate 3：ACCEPTED（源码 GUI + 构建机打包）。**
-**Windows EXE 发布：NOT_VERIFIED**——按 §14.3/§14.9，未在无 Python/Qt 的目标机器实测，
-不得声称 Windows EXE 已验收。`w08-release` tag 待干净机器结论后再打。
+**Gate 3：ACCEPTED**（源码 GUI + 构建机打包，范围见上）。
+**Windows EXE 的状态**：已在两台构建机上完成集成验证（本机与 GitHub `windows-latest`），
+**未**在无 Python/Qt 的干净机器上验证；发布说明与 release 页面都按这个措辞写。
+tag：`w08-release`。
 
 复核中修复的两个缺陷属于 W8 联调阻塞项（退出码与挂死都直接决定 T17/T18 能否通过），
 22 列 CSV 表头、三文件名、公共签名与数值结果均未改变。

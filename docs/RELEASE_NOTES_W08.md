@@ -1,16 +1,46 @@
-# W8 发布说明
+# W8 发布说明（`w08-release`）
 
-新增可选 PySide6 桌面入口 `minitcad-gui` / `python -m minitcad.gui.app`。
-支持完整 YAML 和工程表单互相编辑、cm/SI 导入及 canonical cm 保存、三种网格、
-Gummel/Newton 和自适应扫压。工作线程调用冻结 API，支持协作停止与安全关窗。
+## 新增
 
-新增真实 I-V、物理剖面、全部尝试/回滚表、收敛报告、配置 SHA 和 run_id。
-每次运行创建独立目录，沿用固定三文件 schema。补齐验收器对取消与零迭代的处理，
-检查报告摘要与最终判决一致；数值算法和核心公共接口保持 W7 冻结。
+PySide6 桌面入口：`minitcad-gui`、`python -m minitcad.gui.app`、`scripts\run_gui.bat`。
+支持完整 YAML 与工程表单互相编辑、cm/SI 导入并按 cm 保存、三种网格、
+Gummel/Newton 与自适应扫压。工作线程调用冻结 API，支持协作停止与安全关窗。
 
-新增 T16/T17 源码 Qt 测试、Windows onedir 构建脚本、EXE 集成测试和 CI。
-科学/源码/Windows 发布各自的现测结果见 `reports/week08_gate3.md`。
-T18 干净机器未验收前不能宣布完整 Windows 发布通过。
+结果页：真实 I-V、物理剖面（电势/载流子/电场/Jn·Jp·Jtotal）、全部尝试与回滚表、
+`convergence.md` 正文、配置 SHA 与 `run_id`。每次运行创建独立 `run_<时间>_<随机>` 子目录，
+仍只写 `comparison.csv` / `comparison.png` / `convergence.md` 三个文件。
 
-本工作区为解压源码，不含 `.git`；没有生成或宣称已有 `w08-release` Git tag。
-恢复版本库后由发布负责人根据验收记录创建该 tag。
+## 不变
+
+数值求解器、22 列 CSV schema、三文件名、`RunResult` 与公共 API 全部沿用 W7 冻结版本。
+GUI 只调用 `parse_config_dict` / `load_config` / `save_config` / `run` /
+`write_required_outputs`，不 import 求解器栈，不自行构造 `DeviceConfig`。
+
+## 验收（本仓库实测）
+
+| 项目 | 结果 |
+|---|---|
+| 全量回归 | 436 passed, 1 skipped |
+| `run_gates.py --gate 1/2/3` | 全部通过（T16 = 20 passed，T17 = 15 passed） |
+| GUI/CLI 进程级对照 | 5/5 场景逐行一致 |
+| Windows onedir 构建 | 本机与 GitHub `windows-package` 各一次成功 |
+| 构建机 EXE 集成（T18） | 通过：EXE 从任意目录启动、跑完 0→0.30 V、三文件通过独立验收、非法配置被拒绝 |
+
+详见 `reports/week08_gate3.md`。
+
+## Windows EXE 的适用范围（重要）
+
+EXE 已在**两台构建机**上完成集成验证，但**没有**在未安装 Python/Qt 的干净机器上实测——
+该项由项目负责人移出本次交付范围（手上只有一台机器）。因此：
+
+- 可以声称：EXE 能启动、能加载 YAML、能算完基准并写出合格三文件；
+- **不可以**声称：已在干净 Windows 上验证过。
+
+包体 255 MB（onedir，必须整目录分发，含 `_internal`）。构建步骤与干净机器验收清单见
+`docs/WINDOWS_BUILD.md`；使用者文档见 `docs/GUI_USER_GUIDE.md`。
+
+## 已知限制
+
+- Newton 在 0.10–0.15 V 的单步失败未修复，用自适应继续法绕过（见
+  `reports/week05_acceptance.md` §4）。
+- 峰值电场随网格加密非单调，不作为收敛判据。

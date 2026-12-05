@@ -88,7 +88,7 @@ python scripts/compare_gui_cli.py --config path/to.yaml # 单个配置
 | W5 | FD Jacobian oracle（T10）、自适应扫压与回滚（T13）、取消契约冻结、Newton 并入根包 | 完成 | `reports/week05_acceptance.md` |
 | W6 | T11 双求解器正式对照、`run_gates.py` 一键回归 | 完成（Gate 2 = PASS） | `reports/week06_gate2.md` |
 | W7 | refine 网格、T12/T14/T15、三文件验收器、API/YAML/CLI 与 GUI 契约冻结、CI | 完成（`w07-core-freeze`） | `reports/week07_core_freeze.md` |
-| W8 | PySide6 GUI、GUI/CLI 一致性、T16/T17、Windows onedir 与 T18 测试；B 复核并修复 GUI 退出崩溃与自动化挂死 | 源码 GUI 与构建机 EXE 通过；干净目标机 `NOT_VERIFIED` | `reports/week08_gate3.md` §8–§10 |
+| W8 | PySide6 GUI、GUI/CLI 一致性、T16/T17、Windows onedir 与 T18 测试；B 复核并修复 GUI 退出崩溃与自动化挂死 | 源码 GUI 与构建机 EXE 通过；干净目标机移出范围（不声称已验证） | `reports/week08_gate3.md` §8–§10 |
 
 **单位契约**：输入 `cm` 或 `si`（适配层换算成 cm）→ 内核无量纲 → writer 按 `output.unit_system` 输出。
 **方向契约**：`P(left, x=0) -> N(right, x=L)`，`V_app = V_left - V_right`，`+V` 为正向，右端 0 V。

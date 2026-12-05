@@ -96,7 +96,8 @@ Gate 2 失败处理：任一 T10/T11/T13 不通过即 Gate 2 = `REJECTED`，不�
 分别记录在 `reports/week08_gate3.md`，不能用源码/构建机测试替代干净机器 T18。
 2026-12-05：B 复核该交付，补 `scripts/compare_gui_cli.py`（两个独立进程的 GUI/CLI 对照），
 修复 GUI 退出崩溃与自动化挂死两个阻塞缺陷；Gate 3 = ACCEPTED（源码 + 构建机），
-干净机器 T18 仍 `NOT_VERIFIED`，`w08-release` 暂不打。
+干净机器 T18 按项目负责人决定移出交付范围（不声称已验证），已打 `w08-release`；
+打包从 795 MB 降到 255 MB（删掉无条件收集 MKL 的 hook）。
 
 | B 任务 | 产物 | 验收 |
 |---|---|---|
