@@ -1,5 +1,9 @@
 # W8 / Gate 3：桌面开发与发布验收
 
+> **作者分工**：§1–§6 与 §7 是 **A 的实现方自述**（2026-11-23，A 的工作区），保留原文以便
+> 与 B 的复核逐条对照；**§8 起是 B 的独立复核与最终判定**（2026-12-05，本仓库）。
+> 实现方的自述结论不构成 Gate 3 判定。
+
 日期：2026-11-23。工作区 `D:\miniTCAD-main\miniTCAD-main` 为解压源码，不含 `.git`。
 本记录区分数值/源码 GUI/Windows 构建机/干净目标机器，未完成的检查不会记成 PASS。
 
@@ -117,9 +121,98 @@ EXE 测试从任意临时目录运行，删除 PYTHON*/QT*/QML* 环境变量，P
 源文件和包文件校验清单位于 `runs/w08_evidence/source_manifest.json`、
 `windows_package_manifest.json`。
 
-## 7. 结论与发布状态
+## 7. 实现方自述结论（A）
 
 源码 GUI 与 T16/T17：**ACCEPTED**。数值核心：**PASS**。Windows 构建机 EXE：**PASS**。
 最终 Windows 发布 Gate 3：**NOT_VERIFIED**，待干净目标机器与独立环境复现证据。
 本工作区没有 Git 元数据，未生成 `w08-release` tag。
 发布说明 `docs/RELEASE_NOTES_W08.md` 与用户手册均已交付。
+
+---
+
+# B 的独立复核（2026-12-05）
+
+以下全部在**本仓库**（`origin/main` = `d9af8bd` + 本次修复）实测。A 的 `runs/w08_evidence/*`
+日志在其工作区，`runs/` 被 `.gitignore` 排除，因此本仓库内**不可复核那些文件**；
+本节重新给出一套可重跑的命令与数字。
+
+## 8. 复核结果
+
+| 项目 | 命令 | 结果 |
+|---|---|---|
+| 全量回归 | `python -m pytest -q` | **436 passed, 1 skipped**（跳过的是未设 `MINITCAD_EXE` 的 T18） |
+| Gate 3 全部项 | `MINITCAD_EXE=… python scripts/run_gates.py --gate 3` | **7/7 PASS**：T12 6.57 s、T14 44.41 s、T15 22.31 s、API 1.94 s、T16 103.91 s、T17 60.88 s、T18 22.94 s |
+| GUI/CLI 同源对照（进程级） | `python scripts/compare_gui_cli.py` | **5/5 一致**（表见下） |
+| EXE 构建 | `cmd /c scripts\build_windows.bat` | 成功；`dist/MiniTCAD/MiniTCAD.exe` |
+| 构建机 EXE 集成 | `MINITCAD_EXE=… pytest tests/test_t18_windows_release.py` | **1 passed, 20.88 s** |
+| 打包目录可重定位 | 复制 `dist/MiniTCAD` 到 `F:\Homework\tcad_relocate` 后跑同一基准 | ACCEPTED、7 个偏压、`4.256668310039106e-09 A`、`18/18` 独立检查 |
+| GUI 结构约束（B 新增） | `pytest tests/test_gui_contract.py` | 4 passed：不 import 求解器栈、不构造 `DeviceConfig`、无 Qt 可导入 `form_model`、图来自 `fields_for_attempt` |
+
+`compare_gui_cli.py` 与 A 的 `test_t16_gui_cli_parity.py` 不同：它在**两个独立进程**里分别
+跑 `python -m minitcad.gui.app` 与 `python -m minitcad.cli solve`，因此覆盖真实入口与打包路径。
+
+| 场景 | 判决 | 尝试数 | 终端电流 [A] | 与 CLI 对照 |
+|---|---|---|---|---|
+| baseline | ACCEPTED | 7 | `4.256668310e-09` | 一致 |
+| SI 输入 | ACCEPTED | 7 | `4.256668310e-09` | 一致（与 baseline 逐位相同） |
+| Newton + 自适应 | ACCEPTED | 14（7 PASS + 7 回滚） | `4.256668310e-09` | 一致 |
+| 结区加密网格 | ACCEPTED | 7 | `4.249626019e-09` | 一致 |
+| Newton 固定步进失败 | REJECTED | 3 | `8.585176581e-13` | 一致 |
+
+比较项：`config_sha256`、逐行 CSV（除 `run_id`/`runtime_s`）、两边的三文件独立验收（18 项）、
+`RunResult` 的偏压序列与 CSV 的 `applied_voltage_V` 行。基准配置 SHA 复核为
+`5d131ecfcdf99873dff6ea8e623225f979cdb1b8ba419ff1c716044ffcc20a68`，与 A 自述相同。
+
+## 9. 复核中发现并修复的两个缺陷
+
+### 9.1 GUI 进程在退出时崩溃（`0xC0000409`）
+
+`python -m minitcad.gui.app --smoke-test` 连跑 12 次有 **8 次**在**成功写出**审计 JSON、
+窗口正常关闭之后 abort：`Fatal Python error: Aborted`、`QThreadStorage: entry 0 destroyed
+before end of thread`、退出码 `3221226505`。
+
+- 隔离：同一代码放到**模块级**跑 8 次 0 次崩溃；放进 `main()` 的帧里 12 次崩 8 次。
+  最小 PySide6 程序（10 次）与单独构造 `MainWindow`/`ResultPlots`（各 8 次）都不复现。
+- 根因：`main()` 返回时帧先释放 `QApplication`，`MainWindow` 的 C++ 对象仍活着。
+- 修复：`app.exec()` 之后 `window.deleteLater(); app.processEvents()` 再返回
+  （`src/minitcad/gui/app.py`）。
+- 验证：修复后 smoke 路径 **0/20** 失败、`--run --quit-after-run` 全流程 **0/6** 失败。
+
+这个问题会直接打穿 T18：EXE 的退出码变成非 0，`test_t18_windows_release.py` 的
+`assert process.returncode == 0` 就会随机失败——属于概率性失败，只在多次运行时暴露。
+
+### 9.2 自动化模式在写文件失败时会挂死
+
+Qt 只把槽函数里的异常打到 stderr，**事件循环继续跑**；无人值守的 `--smoke-test` /
+`--quit-after-run` 于是永不退出。实测把 `--smoke-test` 指向不可写目录：
+修复前 `timeout 15` 被杀（退出码 124），修复后立即以 `2` 退出。
+
+修复：新增 `report_failure()`，smoke / start / result-json 三处异常都转成 `app.exit(2)`。
+`tests/test_gui_qt_smoke.py::test_entry_point_exits_cleanly_when_repeated` 连跑 6 次作为回归
+（单次运行检不出概率性崩溃）。
+
+> 环境说明：本机（DSH 沙箱）禁止任意 EXE 写 `C:`，而 pytest 的 `tmp_path` 在
+> `%TEMP%`（`C:`）下，T18 会因此报 `PermissionError`——这是**本机限制，不是产品缺陷**
+> （同一 EXE 写工作区正常）。所以上面 T18 的命令以 `TEMP=<工作区路径>` 运行；
+> 在普通机器上不需要这个前缀。干净机器验收清单见 `docs/WINDOWS_BUILD.md`。
+
+## 10. 最终判定
+
+| 项目 | 状态 | 依据 |
+|---|---|---|
+| 数值核心 T01–T15 + 冻结接口 | **PASS** | 全量 436 passed |
+| GUI 源码 T16（配置/往返/非法输入） | **PASS** | `run_gates --gate 3`，16 passed |
+| GUI 源码 T17（后台线程/取消/关窗） | **PASS** | `run_gates --gate 3`，15 passed |
+| GUI/CLI 同源一致性 | **PASS** | 进程级 5/5 场景逐行一致 |
+| Windows onedir 构建 | **PASS** | 构建脚本在本仓库成功产出 |
+| 构建机 EXE 集成 T18 | **PASS** | 1 passed，20.88 s |
+| 干净目标机 T18（无 Python/Qt） | **NOT_VERIFIED** | 只有一台机器，无法验证 |
+| 两套独立干净依赖环境复现 | **NOT_VERIFIED** | 同上 |
+
+**Gate 3：ACCEPTED（源码 GUI + 构建机打包）。**
+**Windows EXE 发布：NOT_VERIFIED**——按 §14.3/§14.9，未在无 Python/Qt 的目标机器实测，
+不得声称 Windows EXE 已验收。`w08-release` tag 待干净机器结论后再打。
+
+复核中修复的两个缺陷属于 W8 联调阻塞项（退出码与挂死都直接决定 T17/T18 能否通过），
+22 列 CSV 表头、三文件名、公共签名与数值结果均未改变。
+

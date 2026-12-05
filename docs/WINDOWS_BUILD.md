@@ -54,3 +54,22 @@ SKIPPED，不算 PASS。CI 的构建与此项测试同样只证明构建机集�
 - Qt 平台插件缺失：保留完整 `_internal/PySide6`，检查 PyInstaller hooks 日志。
 - 无窗口或静默退出：临时移除脚本的 `--windowed`，用终端捕获 traceback 后修复。
 - 写文件失败：指定用户有写权限的输出根目录；不要向安装目录写入。
+
+## 自动化模式的退出码
+
+`--smoke-test`、`--run --quit-after-run` 用于无人值守验收，必须看退出码：
+
+| 退出码 | 含义 |
+|---|---|
+| 0 | smoke 通过 / 运行 ACCEPTED |
+| 1 | 运行 REJECTED（求解失败，三文件仍写出） |
+| 2 | 配置非法、启动失败，或输出/审计 JSON 写不进去 |
+
+槽函数里抛异常时 Qt 只打印 traceback 而**不会停止事件循环**，所以 `app.py` 显式把这类
+异常转成 `app.exit(2)`；若看到进程挂着不退，先检查 `--out` / `--result-json` 的目标目录
+是否可写（无控制台的 windowed EXE 表现为静默卡住而不是报错）。
+
+窗口销毁顺序也会影响退出码：`main()` 里必须先让窗口销毁、再销毁 `QApplication`
+（`app.py` 已在 `app.exec()` 之后调用 `window.deleteLater(); app.processEvents()`）。
+反过来的顺序会让进程在**成功结束之后**以 `0xC0000409` 中止，只在多次运行时暴露，
+是 T18 概率性失败的典型来源。

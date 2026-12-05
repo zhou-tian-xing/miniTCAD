@@ -103,8 +103,13 @@ write_required_outputs(result, str(out_dir), overwrite=True)
 
 ## 7. W8 的验收对着这张表
 
-| 测试 | 用本文件的哪几条 |
-|---|---|
-| T16 GUI 配置 | §1（只调五个函数）、§6（单位往返）、§1 的 `save_config` 往返等价 |
-| T17 GUI 运行/取消 | §2（线程与取消语义）、§3（结果页数据来源）、§4（三条路径）、§5（写文件） |
-| GUI/CLI 一致性 | 同一 YAML 下 `config_sha256`、`attempts`、终端电流、三文件 schema 必须与 CLI 完全相同 |
+| 测试 | 用本文件的哪几条 | 落地 |
+|---|---|---|
+| T16 GUI 配置 | §1（只调五个函数）、§6（单位往返）、§1 的 `save_config` 往返等价 | `tests/test_gui_config.py`、`tests/test_t16_gui_cli_parity.py` |
+| T17 GUI 运行/取消 | §2（线程与取消语义）、§3（结果页数据来源）、§4（三条路径）、§5（写文件） | `tests/test_gui_worker.py`、`tests/test_t17_cancel_gui.py`、`tests/test_gui_plots.py` |
+| GUI/CLI 一致性 | 同一 YAML 下 `config_sha256`、`attempts`、终端电流、三文件 schema 必须与 CLI 完全相同 | 进程内：上面的 T16；进程级：`scripts/compare_gui_cli.py` |
+| 结构约束（B 附加） | §1 的“不要构造 `DeviceConfig`”、§3 的“图从 `RunResult` 画” | `tests/test_gui_contract.py`（静态：不 import 求解器栈、不构造 device；动态：无 Qt 也能导入 `form_model`） |
+
+> 2026-12-05 复核：上述条目全部落地并在本仓库实测（见 `reports/week08_gate3.md` §8–§10）。
+> 额外要求一条未写进本表但必须遵守的：**`form_model.py` 不得 import PySide6**，
+> 否则无 Qt 环境无法对配置层做机器验收。

@@ -23,7 +23,8 @@ src/minitcad/
   gui/             W8：PySide6 桌面、完整 YAML/表单、后台求解/取消、真实图表与报告
 tests/             B 的独立 oracle（T01–T10）、API/CLI/writer 契约、T13 回滚与取消契约、基准快照
 scripts/           B：accept_outputs（§12.4 验收器）、run_mesh_convergence（T12 表）、
-                   compare_newton_port、diagnose_newton_step
+                   compare_newton_port、diagnose_newton_step、compare_gui_cli（W8 进程级对照）；
+                   A：build_windows.bat、run_gui.bat、pyinstaller_hooks/
 examples/          cm / SI 同器件 YAML、W4/W5 基准配置与数据快照、SI MMS 验证器
 docs/              数学契约、接口会审、数值约定、Gummel/Newton 数学说明、API/用户/GUI 契约、B 路线图
 reports/           W2–W8 验收记录（W8 分别记录源码与 Windows EXE 状态）
@@ -69,6 +70,13 @@ python -m minitcad.gui.app --config examples/pn_baseline_0_to_030.yaml
 使用说明见 `docs/GUI_USER_GUIDE.md`，打包见 `docs/WINDOWS_BUILD.md`，
 现测与剩余发布条件见 `reports/week08_gate3.md`。
 
+同源对照（两个独立进程跑同一份 YAML，逐行比文件）：
+
+```bash
+python scripts/compare_gui_cli.py                       # 五个场景
+python scripts/compare_gui_cli.py --config path/to.yaml # 单个配置
+```
+
 ## 当前进度（B 侧）
 
 | 周 | B 的交付 | 状态 | 证据 |
@@ -80,7 +88,7 @@ python -m minitcad.gui.app --config examples/pn_baseline_0_to_030.yaml
 | W5 | FD Jacobian oracle（T10）、自适应扫压与回滚（T13）、取消契约冻结、Newton 并入根包 | 完成 | `reports/week05_acceptance.md` |
 | W6 | T11 双求解器正式对照、`run_gates.py` 一键回归 | 完成（Gate 2 = PASS） | `reports/week06_gate2.md` |
 | W7 | refine 网格、T12/T14/T15、三文件验收器、API/YAML/CLI 与 GUI 契约冻结、CI | 完成（`w07-core-freeze`） | `reports/week07_core_freeze.md` |
-| W8 | PySide6 GUI、GUI/CLI 一致性、T16/T17、Windows onedir 与 T18 测试 | 源码/EXE 构建机通过；干净目标机待验收 | `reports/week08_gate3.md` |
+| W8 | PySide6 GUI、GUI/CLI 一致性、T16/T17、Windows onedir 与 T18 测试；B 复核并修复 GUI 退出崩溃与自动化挂死 | 源码 GUI 与构建机 EXE 通过；干净目标机 `NOT_VERIFIED` | `reports/week08_gate3.md` §8–§10 |
 
 **单位契约**：输入 `cm` 或 `si`（适配层换算成 cm）→ 内核无量纲 → writer 按 `output.unit_system` 输出。
 **方向契约**：`P(left, x=0) -> N(right, x=L)`，`V_app = V_left - V_right`，`+V` 为正向，右端 0 V。

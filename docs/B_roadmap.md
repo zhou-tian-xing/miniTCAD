@@ -94,12 +94,15 @@ Gate 2 失败处理：任一 T10/T11/T13 不通过即 Gate 2 = `REJECTED`，不�
 
 2026-11-23：GUI 源码、T16/T17、构建脚本、用户文档已交付；构建机与干净机器状态
 分别记录在 `reports/week08_gate3.md`，不能用源码/构建机测试替代干净机器 T18。
+2026-12-05：B 复核该交付，补 `scripts/compare_gui_cli.py`（两个独立进程的 GUI/CLI 对照），
+修复 GUI 退出崩溃与自动化挂死两个阻塞缺陷；Gate 3 = ACCEPTED（源码 + 构建机），
+干净机器 T18 仍 `NOT_VERIFIED`，`w08-release` 暂不打。
 
 | B 任务 | 产物 | 验收 |
 |---|---|---|
-| W8-B1 GUI/CLI 一致性 + T16/T17 | `tests/test_t16_gui_cli_parity.py`、`test_t17_cancel_gui.py` | 同一 YAML 的 `config_sha256`、偏压点、终端电流、三文件 schema 与 CLI 完全一致 |
-| W8-B2 全回归与复现审计 | `reports/week08_gate3.md` | T01–T15 全绿；两次干净环境运行得到同一 `config_sha256` 与同一判决 |
-| W8-B3 Windows 打包与 T18 | `scripts/build_windows.bat`、`docs/WINDOWS_BUILD.md` | onedir EXE 在干净 Windows 上加载 YAML、跑完基线、写出三文件；未实测则标 `NOT_VERIFIED` |
+| W8-B1 GUI/CLI 一致性 + T16/T17 | `tests/test_t16_gui_cli_parity.py`、`test_t17_cancel_gui.py`、`scripts/compare_gui_cli.py` | 同一 YAML 的 `config_sha256`、偏压点、终端电流、三文件 schema 与 CLI 完全一致（进程级 5/5） |
+| W8-B2 全回归与复现审计 | `reports/week08_gate3.md` §8–§10 | T01–T18 全绿（436 passed）；同一 YAML 两次运行判决与指纹相同 |
+| W8-B3 Windows 打包与 T18 | `scripts/build_windows.bat`、`docs/WINDOWS_BUILD.md` | 构建机 T18 PASS；干净 Windows `NOT_VERIFIED` |
 | W8-B4 发布收口 | release notes、tag `w08-release` | 最终 `ACCEPTED/REJECTED` 与演示记录 |
 
 ## 5. 与 A 的接口依赖（B 的阻塞点）
