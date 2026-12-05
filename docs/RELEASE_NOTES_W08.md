@@ -1,5 +1,13 @@
 # W8 发布说明（`w08-release`）
 
+## 下载
+
+- **`MiniTCAD-w08-windows-x64.zip`**（111,796,253 字节）：Windows x64 onedir 包。
+  解压后运行 `MiniTCAD\MiniTCAD.exe`；**必须整目录保留 `_internal`**，不能只拷 EXE。
+  该包由 `scripts/build_windows.bat` 构建，本机 T18 通过（任意目录启动、0→0.30 V、
+  三文件 18/18 独立验收、非法配置拒绝）。
+- 源码：本 tag 的 Source code (zip / tar.gz)。
+
 ## 新增
 
 PySide6 桌面入口：`minitcad-gui`、`python -m minitcad.gui.app`、`scripts\run_gui.bat`。
