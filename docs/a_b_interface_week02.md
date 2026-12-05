@@ -164,4 +164,6 @@ A：**已认可**（2026-11-18 认可 Newton 失败机制的诊断与「用自�
 
 B：**已签**（2026-10-25 复核 commit `b195ce5`；2026-11-03 加固复核 + 公共 API 冻结；
 2026-11-10 同步 `e6c8a5f`；2026-11-18 W7 冻结 + Gate 2 补做，根包 = 392 passed；
-A 的参考树当时 215 passed，该副本已于同日移出仓库）
+A 的参考树当时 215 passed，该副本已于同日移出仓库；2026-12-05 W8 复核 `d9af8bd`，
+公共 API / `RunResult` / 三文件 schema 未被 GUI 改动，补 `scripts/compare_gui_cli.py`
+进程级对照与 `tests/test_gui_contract.py` 结构约束，见 `reports/week08_gate3.md` §8–§10）

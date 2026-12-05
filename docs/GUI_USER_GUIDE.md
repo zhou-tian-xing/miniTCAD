@@ -67,3 +67,7 @@ python -m minitcad.gui.app --config examples/pn_baseline_0_to_030.yaml --out run
 
 `--smoke-test <JSON>` 只验证窗口能构造与显示。EXE 与干净机器验收见
 [WINDOWS_BUILD.md](WINDOWS_BUILD.md)。
+
+无人值守时看退出码：`0` = smoke 通过或运行 ACCEPTED，`1` = 运行 REJECTED（三文件仍写出），
+`2` = 配置非法、启动失败，或输出/审计 JSON 写不进去（例如 `--out` 指到不可写目录）。
+写文件失败时进程会以 `2` 退出而不是卡住。
